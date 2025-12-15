@@ -1,5 +1,8 @@
+import { dbConnect } from "@/lib/dbConnect";
 import NextAuth from "next-auth";
 import CredentialsProvider from "next-auth/providers/credentials";
+import bcrypt from "bcryptjs";
+import { use } from "react";
 //name , email , image
 const userList = [
   { name: "hablu", password: "1234" },
@@ -16,27 +19,27 @@ export const authOptions = {
 
       //form inputs
       credentials: {
-        username: { label: "Username", type: "text", placeholder: "jsmith" },
+        email: { label: "Email", type: "email", placeholder: "Enter email" },
 
-        password: { label: "Password", type: "password" },
-
-        secretCode: {
-          label: "Secret Code",
-          type: "number",
-          placeholder: "enter code",
+        password: {
+          label: "Password",
+          type: "password",
+          placeholder: "Enter Password",
         },
       },
 
       async authorize(credentials, req) {
-        const { username, password, secretCode } = credentials;
+        const { email, password } = credentials;
 
         //find user
-        const user = userList.find((u) => u.name == username);
+        // const user = userList.find((u) => u.name == username);
+        const user = await dbConnect("users").findOne({ email });
         //if !user => err
         if (!user) return null;
+        console.log(user);
 
         //match password
-        const isPassWordOk = user.password == password;
+        const isPassWordOk = await bcrypt.compare(password, user?.password);
 
         if (isPassWordOk) {
           return user;
@@ -48,6 +51,29 @@ export const authOptions = {
     }),
     // ...add more providers here
   ],
+  callbacks: {
+    async signIn({ user, account, profile, email, credentials }) {
+      return true;
+    },
+    async redirect({ url, baseUrl }) {
+      return baseUrl;
+    },
+
+    async session({ session, token, user }) {
+      if (token) {
+        session.role = token.role;
+      }
+      return session;
+    },
+
+    async jwt({ token, user, account, profile, isNewUser }) {
+      if (user) {
+        token.email = user.email;
+        token.role = user.role;
+      }
+      return token;
+    },
+  },
 };
 
 const handler = NextAuth(authOptions);

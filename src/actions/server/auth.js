@@ -5,6 +5,7 @@ import bcrypt from "bcryptjs";
 
 export const postUser = async (payload) => {
   console.log(payload);
+  //0 -  validation
 
   //1 - check user exist or not
 
@@ -16,9 +17,8 @@ export const postUser = async (payload) => {
     };
   }
 
-  const hashPassword = await bcrypt.hash(payload.password, 10);
-
   //2 - create new user
+  const hashPassword = await bcrypt.hash(payload.password, 10);
   const newUser = {
     ...payload,
     createdAt: new Date().toISOString(),
@@ -33,6 +33,11 @@ export const postUser = async (payload) => {
     return {
       success: true,
       message: `user created with ${result.insertedId.toString()}`,
+    };
+  } else {
+    return {
+      success: false,
+      message: `Something Went wrong.try again`,
     };
   }
 };
